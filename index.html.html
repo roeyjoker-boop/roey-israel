@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet"/>
+<style>
+/* ========== VARIABLES ========== */
+:root {
+  --green-deep: #1a3d2b;
+  --green-mid: #2d6a4f;
+  --green-light: #52b788;
+  --green-pale: #b7e4c7;
+  --gold: #c9a84c;
+  --gold-light: #e8c97a;
+  --cream: #faf7f0;
+  --text-dark: #1a2a1f;
+  --text-mid: #3d5c48;
+  --text-light: #6b8f71;
+  --shadow: rgba(26,61,43,0.15);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Heebo',sans-serif; background:var(--cream); color:var(--text-dark); direction:rtl; }
+
+/* ========== ADMIN BAR ========== */
+#admin-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 9999;
+  background: linear-gradient(135deg, #0f1f16, #1a3d2b);
+  border-bottom: 2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 24px;
+  gap: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  flex-wrap: wrap;
+}
+#admin-bar .ab-title {
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#admin-bar .ab-title span { color: var(--green-pale); font-weight: 400; font-size: 12px; }
+.ab-btns { display:flex; gap:8px; flex-wrap:wrap; }
+.ab-btn {
+  padding: 7px 16px;
+  border-radius: 50px;
+  border: none;
+  font-family: 'Heebo', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ab-btn-edit { background: var(--gold); color: var(--green-deep); }
+.ab-btn-edit:hover { background: var(--gold-light); }
+.ab-btn-save { background: var(--green-light); color: white; }
+.ab-btn-save:hover { background: var(--green-mid); }
+.ab-btn-preview { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); }
+.ab-btn-preview:hover { background: rgba(255,255,255,0.2); }
+.ab-saved { color: var(--green-pale); font-size: 12px; display:none; }
+.ab-saved.show { display:flex; align-items:center; gap:5px; animation: fadeIn 0.3s; }
+
+/* ========== EDIT PANEL SIDEBAR ========== */
+#edit-panel {
+  position: fixed;
+  top: 0; left: 0;
+  width: 360px;
+  height: 100vh;
+  background: white;
+  z-index: 9998;
+  box-shadow: 4px 0 30px rgba(0,0,0,0.25);
+  transform: translateX(-100%);
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#edit-panel.open { transform: translateX(0); }
+.ep-header {
+  background: linear-gradient(135deg, var(--green-deep), var(--green-mid));
+  padding: 60px 20px 20px;
+  flex-shrink: 0;
+}
+.ep-header h2 { color: var(--gold-light); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.ep-header p { color: var(--green-pale); font-size: 12px; opacity: 0.8; }
+.ep-close {
+  position: absolute;
+  top: 14px; right: 14px;
+  width: 32px; height: 32px;
+  background: rgba(255,255,255,0.15);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+.ep-close:hover { background: rgba(255,255,255,0.3); }
+.ep-tabs {
+  display: flex;
+  background: #f5f9f6;
+  border-bottom: 1px solid #e0ede5;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.ep-tab {
+  padding: 12px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-light);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.2s;
+  font-family: 'Heebo', sans-serif;
+}
+.ep-tab.active { color: var(--green-mid); border-bottom-color: var(--green-mid); background: white; }
+.ep-tab:hover { color: var(--green-mid); }
+.ep-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+.ep-section { display: none; }
+.ep-section.active { display: block; }
+
+/* Field groups in panel */
+.ep-field {
+  margin-bottom: 18px;
+}
+.ep-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green-deep);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.ep-field input[type=text],
+.ep-field input[type=tel],
+.ep-field input[type=email],
+.ep-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #d5e8dc;
+  border-radius: 10px;
+  font-family: 'Heebo', sans-serif;
+  font-size: 14px;
+  color: var(--text-dark);
+  background: #fafffe;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.ep-field input:focus, .ep-field textarea:focus {
+  outline: none;
+  border-color: var(--green-light);
+  box-shadow: 0 0 0 3px rgba(82,183,136,0.12);
+}
+.ep-field textarea { resize: vertical; min-height: 80px; }
+.ep-field-img {
+  width: 100%;
+  height: 130px;
+  border: 2px dashed #b7e4c7;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f5fbf7;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s;
+}
+.ep-field-img:hover { border-color: var(--green-light); background: #edfaf3; }
+.ep-field-img img { width:100%; height:100%; object-fit:cover; display:none; }
+.ep-field-img .img-hint { color: var(--green-light); font-size: 12px; text-align: center; line-height: 1.6; }
+.ep-field-img input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.ep-divider { border: none; border-top: 1px solid #eaf4ee; margin: 18px 0; }
+.ep-subtitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green-mid);
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--green-pale);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ep-apply-btn {
+  width: 100%;
+  padding: 11px;
+  background: linear-gradient(135deg, var(--green-mid), var(--green-deep));
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Heebo', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 6px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.ep-apply-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.ep-apply-btn.gold { background: linear-gradient(135deg, var(--gold), #a07830); color: var(--green-deep); }
+.ep-note {
+  background: #f0fbf5;
+  border: 1px solid #b7e4c7;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text-mid);
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+
+/* Treatment mini editor */
+.treatment-edit-block {
+  background: #f8fdf9;
+  border: 1px solid #d5e8dc;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.treatment-edit-block h4 {
+  font-size: 13px;
+  color: var(--green-deep);
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+/* overlay */
+#overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 9997;
+  backdrop-filter: blur(2px);
+}
+#overlay.show { display: block; }
+
+/* ========== PAGE CONTENT ========== */
+.page-wrap { padding-top: 0; } /* offset for admin bar */
+
+/* HERO */
+.hero {
+  background: linear-gradient(135deg, var(--green-deep) 0%, var(--green-mid) 60%, #1a4a35 100%);
+  position: relative; overflow: hidden; padding: 0;
+  min-height: 420px; display: flex; flex-direction: column;
+}
+.hero::before {
+  content:''; position:absolute; top:-80px; left:-80px;
+  width:400px; height:400px;
+  background:radial-gradient(circle,rgba(201,168,76,0.18) 0%,transparent 70%);
+  border-radius:50%;
+}
+.hero::after {
+  content:''; position:absolute; bottom:-60px; right:-60px;
+  width:300px; height:300px;
+  background:radial-gradient(circle,rgba(82,183,136,0.2) 0%,transparent 70%);
+  border-radius:50%;
+}
+.top-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:20px 40px; border-bottom:1px solid rgba(201,168,76,0.3);
+  position:relative; z-index:2; flex-wrap:wrap; gap:14px;
+}
+.logo-area { display:flex; align-items:center; gap:16px; }
+.logo-img-wrap {
+  width:80px; height:80px; border-radius:50%;
+  overflow:hidden; border:2px solid var(--gold);
+  flex-shrink:0; background:rgba(201,168,76,0.08);
+  display:flex; align-items:center; justify-content:center;
+}
+.logo-img-wrap img { width:100%; height:100%; object-fit:cover; display:none; }
+.logo-placeholder-text { font-size:24px; }
+.clinic-name-area h1 { font-family:'Playfair Display',serif; color:var(--gold-light); font-size:28px; font-weight:700; line-height:1.1; }
+.clinic-name-area p { color:var(--green-pale); font-size:13px; margin-top:4px; opacity:0.85; }
+.contact-quick { display:flex; gap:10px; }
+.btn-wa,.btn-call {
+  display:flex; align-items:center; gap:8px; padding:10px 18px;
+  border-radius:50px; font-family:'Heebo',sans-serif; font-size:14px;
+  font-weight:600; text-decoration:none; transition:all 0.3s;
+  cursor:pointer; border:none;
+}
+.btn-wa { background:#25d366; color:white; box-shadow:0 4px 15px rgba(37,211,102,0.3); }
+.btn-wa:hover { background:#20ba5a; transform:translateY(-2px); }
+.btn-call { background:var(--gold); color:var(--green-deep); box-shadow:0 4px 15px rgba(201,168,76,0.3); }
+.btn-call:hover { background:var(--gold-light); transform:translateY(-2px); }
+
+.hero-main {
+  flex:1; display:flex; align-items:center;
+  padding:30px 40px 40px; gap:40px; position:relative; z-index:2;
+}
+.hero-text { flex:1; }
+.hero-text .tagline { font-size:13px; color:var(--gold); letter-spacing:3px; margin-bottom:12px; }
+.hero-text h2 { font-family:'Playfair Display',serif; color:white; font-size:38px; line-height:1.25; margin-bottom:16px; }
+.hero-text h2 em { color:var(--gold-light); font-style:italic; }
+.hero-text p { color:var(--green-pale); font-size:15px; line-height:1.7; max-width:440px; opacity:0.9; }
+.profile-img-frame {
+  width:180px; height:220px; border-radius:20px;
+  border:3px solid var(--gold); overflow:hidden;
+  background:rgba(201,168,76,0.1); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+}
+.profile-img-frame img { width:100%; height:100%; object-fit:cover; display:none; }
+.profile-ph { text-align:center; color:var(--gold); font-size:13px; line-height:1.6; }
+.business-img-frame {
+  height:200px; border-radius:16px; overflow:hidden;
+  margin:0 40px 30px; position:relative;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(82,183,136,0.12); border:2px dashed var(--green-light);
+}
+.business-img-frame img { width:100%; height:100%; object-fit:cover; display:none; position:absolute; inset:0; }
+.business-ph { color:var(--green-light); font-size:14px; }
+
+/* NAV TABS */
+.nav-tabs-wrap { background:var(--green-deep); position:sticky; top:0; z-index:100; box-shadow:0 4px 20px rgba(0,0,0,0.25); }
+.nav-tabs { display:flex; overflow-x:auto; scrollbar-width:none; }
+.nav-tabs::-webkit-scrollbar { display:none; }
+.nav-tab {
+  padding:16px 24px; color:var(--green-pale); font-size:14px; font-weight:500;
+  cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap;
+  transition:all 0.3s; font-family:'Heebo',sans-serif; letter-spacing:0.5px;
+}
+.nav-tab:hover { color:var(--gold-light); }
+.nav-tab.active { color:var(--gold); border-bottom-color:var(--gold); background:rgba(201,168,76,0.08); }
+.nav-tab-home { text-decoration:none; background:rgba(201,168,76,0.12); color:var(--gold) !important; border-bottom:3px solid var(--gold); }
+.nav-tab-home:hover { background:rgba(201,168,76,0.25) !important; }
+@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+/* SECTIONS */
+.section { display:none; animation:fadeIn 0.4s ease; }
+.section.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+.section-inner { max-width:900px; margin:0 auto; padding:50px 30px; }
+.section-title { font-family:'Playfair Display',serif; font-size:32px; color:var(--green-deep); margin-bottom:8px; }
+.section-title span { color:var(--gold); }
+.section-divider { width:60px; height:3px; background:linear-gradient(90deg,var(--gold),var(--green-light)); margin-bottom:30px; border-radius:2px; }
+
+/* ABOUT */
+.about-grid { display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:start; }
+.about-text p { color:var(--text-mid); line-height:1.85; font-size:15.5px; margin-bottom:16px; }
+.specialties { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+.specialty-tag { padding:7px 16px; background:linear-gradient(135deg,var(--green-deep),var(--green-mid)); color:var(--gold-light); border-radius:50px; font-size:13px; font-weight:500; border:1px solid rgba(201,168,76,0.3); }
+.about-card { background:white; border-radius:20px; padding:30px; box-shadow:0 8px 30px var(--shadow); border:1px solid rgba(201,168,76,0.15); }
+.about-card h3 { color:var(--green-deep); font-size:18px; margin-bottom:16px; font-weight:700; }
+.info-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid #f0ede6; font-size:14px; color:var(--text-mid); }
+.info-row:last-child { border-bottom:none; }
+.info-icon { width:36px; height:36px; background:linear-gradient(135deg,var(--green-mid),var(--green-light)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+
+/* ARTICLES */
+.articles-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:30px; }
+.art-tab { padding:8px 18px; border-radius:50px; border:2px solid var(--green-mid); color:var(--green-mid); font-size:13px; font-weight:600; cursor:pointer; transition:all 0.3s; font-family:'Heebo',sans-serif; background:white; }
+.art-tab:hover,.art-tab.active { background:var(--green-mid); color:white; }
+.articles-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:24px; }
+.article-card { background:white; border-radius:16px; overflow:hidden; box-shadow:0 4px 20px var(--shadow); transition:transform 0.3s,box-shadow 0.3s; border:1px solid rgba(201,168,76,0.1); }
+.article-card:hover { transform:translateY(-6px); box-shadow:0 12px 40px rgba(26,61,43,0.2); }
+.article-img { height:160px; background:linear-gradient(135deg,var(--green-mid),var(--green-light)); display:flex; align-items:center; justify-content:center; font-size:40px; }
+.article-body { padding:20px; }
+.article-body h3 { font-size:16px; color:var(--green-deep); font-weight:700; margin-bottom:8px; }
+.article-body p { font-size:13px; color:var(--text-light); line-height:1.6; }
+.article-body .read-more { display:inline-block; margin-top:12px; color:var(--gold); font-size:13px; font-weight:600; text-decoration:none; }
+
+/* TREATMENTS */
+.treatments-accordion { display:flex; flex-direction:column; gap:12px; }
+.treatment-item { background:white; border-radius:16px; overflow:hidden; box-shadow:0 2px 12px var(--shadow); border:1px solid rgba(82,183,136,0.2); }
+.treatment-header { padding:20px 24px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; transition:background 0.3s; }
+.treatment-header:hover { background:#f9fdf9; }
+.treatment-header.open { background:var(--green-deep); color:white; }
+.treatment-header-left { display:flex; align-items:center; gap:14px; }
+.treatment-emoji { font-size:24px; width:46px; height:46px; background:rgba(82,183,136,0.15); border-radius:12px; display:flex; align-items:center; justify-content:center; }
+.treatment-header.open .treatment-emoji { background:rgba(255,255,255,0.15); }
+.treatment-header h3 { font-size:17px; font-weight:700; }
+.treatment-arrow { font-size:18px; transition:transform 0.3s; }
+.treatment-header.open .treatment-arrow { transform:rotate(180deg); }
+.treatment-body { display:none; padding:0 24px 24px; color:var(--text-mid); font-size:15px; line-height:1.8; }
+.treatment-body.open { display:block; }
+.treatment-body .t-link { display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:10px 20px; background:#25d366; color:white; border-radius:50px; text-decoration:none; font-weight:600; font-size:14px; }
+
+/* EXERCISES */
+.exercises-tabs { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:30px; }
+.ex-tab { padding:10px 20px; border-radius:50px; background:white; border:2px solid var(--green-light); color:var(--green-mid); font-weight:600; font-size:14px; cursor:pointer; transition:all 0.3s; font-family:'Heebo',sans-serif; display:flex; align-items:center; gap:8px; }
+.ex-tab:hover,.ex-tab.active { background:var(--green-light); color:white; }
+.video-container { display:none; animation:fadeIn 0.4s ease; }
+.video-container.active { display:block; }
+.video-wrap { background:white; border-radius:20px; padding:24px; box-shadow:0 4px 20px var(--shadow); }
+.video-wrap h3 { font-size:20px; color:var(--green-deep); margin-bottom:8px; font-weight:700; }
+.video-wrap p { color:var(--text-light); font-size:14px; margin-bottom:16px; }
+.video-embed { background:#1a3d2b; border-radius:12px; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center; color:var(--gold); font-size:14px; flex-direction:column; gap:10px; border:2px dashed var(--gold); }
+.video-embed .yt-icon { font-size:48px; }
+.video-url-input { width:100%; margin-top:16px; padding:10px 14px; border:1px solid #d0e8d8; border-radius:10px; font-family:'Heebo',sans-serif; font-size:13px; color:var(--text-dark); direction:ltr; text-align:left; }
+.video-url-input:focus { outline:2px solid var(--green-light); }
+
+/* REVIEWS */
+.reviews-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:20px; margin-bottom:30px; }
+.review-card { background:white; border-radius:16px; overflow:hidden; box-shadow:0 4px 16px var(--shadow); border:1px solid rgba(201,168,76,0.1); transition:transform 0.3s; }
+.review-card:hover { transform:translateY(-4px); }
+.review-img { width:100%; height:200px; object-fit:cover; display:block; }
+.review-img-placeholder { width:100%; height:200px; background:linear-gradient(135deg,#f0f9f3,#e0f5e9); display:flex; align-items:center; justify-content:center; font-size:40px; color:var(--green-light); }
+.review-caption { padding:12px 16px; font-size:13px; color:var(--text-mid); }
+.stars { color:var(--gold); font-size:16px; margin-bottom:4px; }
+.upload-reviews-btn { display:inline-flex; align-items:center; gap:8px; padding:12px 24px; background:var(--green-mid); color:white; border-radius:50px; font-family:'Heebo',sans-serif; font-size:14px; font-weight:600; cursor:pointer; border:none; transition:all 0.3s; position:relative; overflow:hidden; }
+.upload-reviews-btn:hover { background:var(--green-deep); transform:translateY(-2px); }
+.upload-reviews-btn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+
+/* CONTACT */
+.contact-grid { display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:start; }
+.form-card { background:white; border-radius:24px; padding:36px; box-shadow:0 8px 40px var(--shadow); border:1px solid rgba(201,168,76,0.15); }
+.form-card h3 { font-size:22px; color:var(--green-deep); font-weight:700; margin-bottom:6px; }
+.form-card .sub { color:var(--text-light); font-size:14px; margin-bottom:28px; }
+.form-group { margin-bottom:18px; }
+.form-group label { display:block; font-size:13px; font-weight:600; color:var(--green-mid); margin-bottom:6px; }
+.form-group input,.form-group textarea { width:100%; padding:12px 16px; border:1.5px solid #d5e8dc; border-radius:12px; font-family:'Heebo',sans-serif; font-size:15px; color:var(--text-dark); background:#fafffe; transition:border-color 0.3s,box-shadow 0.3s; }
+.form-group input:focus,.form-group textarea:focus { outline:none; border-color:var(--green-light); box-shadow:0 0 0 3px rgba(82,183,136,0.15); }
+.form-group textarea { resize:vertical; min-height:110px; }
+.btn-submit { width:100%; padding:15px; background:linear-gradient(135deg,var(--green-mid),var(--green-deep)); color:white; border:none; border-radius:50px; font-family:'Heebo',sans-serif; font-size:16px; font-weight:700; cursor:pointer; transition:all 0.3s; margin-top:6px; }
+.btn-submit:hover { opacity:0.9; transform:translateY(-2px); }
+.contact-info-card { background:linear-gradient(135deg,var(--green-deep),var(--green-mid)); border-radius:24px; padding:36px; color:white; }
+.contact-info-card h3 { font-size:22px; color:var(--gold-light); margin-bottom:24px; }
+.cinfo-row { display:flex; align-items:center; gap:16px; padding:14px 0; border-bottom:1px solid rgba(255,255,255,0.1); }
+.cinfo-row:last-child { border-bottom:none; }
+.cinfo-icon { width:44px; height:44px; background:rgba(201,168,76,0.2); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+.cinfo-text strong { display:block; color:var(--gold-light); font-size:13px; margin-bottom:2px; }
+.cinfo-text span { color:var(--green-pale); font-size:14px; }
+.big-btns { display:flex; gap:12px; margin-top:24px; }
+.big-btn { flex:1; padding:14px; border-radius:14px; text-align:center; font-family:'Heebo',sans-serif; font-weight:700; font-size:15px; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.3s; }
+.big-btn-wa { background:#25d366; color:white; box-shadow:0 4px 15px rgba(37,211,102,0.3); }
+.big-btn-wa:hover { background:#20ba5a; transform:translateY(-2px); }
+.big-btn-call { background:var(--gold); color:var(--green-deep); box-shadow:0 4px 15px rgba(201,168,76,0.3); }
+.big-btn-call:hover { background:var(--gold-light); transform:translateY(-2px); }
+
+/* FOOTER */
+.footer { background:var(--green-deep); color:var(--green-pale); text-align:center; padding:30px; font-size:13px; border-top:1px solid rgba(201,168,76,0.2); }
+.footer a { color:var(--gold); text-decoration:none; }
+
+/* FAQ */
+.faq-list { display:flex; flex-direction:column; gap:12px; }
+.faq-item { background:white; border-radius:16px; overflow:hidden; box-shadow:0 2px 12px var(--shadow); border:1px solid rgba(82,183,136,0.15); }
+.faq-q { padding:20px 24px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:16px; font-weight:700; color:var(--green-deep); transition:background 0.2s; gap:12px; }
+.faq-q:hover { background:#f9fdf9; }
+.faq-q.open { background:var(--green-deep); color:white; }
+.faq-arrow { font-size:18px; transition:transform 0.3s; flex-shrink:0; }
+.faq-q.open .faq-arrow { transform:rotate(180deg); }
+.faq-a { display:none; padding:0 24px 22px; color:var(--text-mid); font-size:15px; line-height:1.8; }
+.faq-a.open { display:block; }
+
+/* GALLERY */
+.gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+.gallery-img-wrap { border-radius:14px; overflow:hidden; aspect-ratio:1; cursor:zoom-in; box-shadow:0 4px 16px var(--shadow); transition:transform 0.3s,box-shadow 0.3s; }
+.gallery-img-wrap:hover { transform:scale(1.03); box-shadow:0 8px 28px rgba(26,61,43,0.25); }
+.gallery-img-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+.gallery-placeholder { border-radius:14px; aspect-ratio:1; background:linear-gradient(135deg,#f0fbf5,#e0f5e9); border:2px dashed var(--green-pale); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--green-light); font-size:13px; }
+.gallery-placeholder span { font-size:36px; }
+
+/* TOAST */
+.toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(100px); background:var(--green-mid); color:white; padding:14px 28px; border-radius:50px; font-size:14px; font-weight:600; box-shadow:0 8px 30px rgba(0,0,0,0.2); transition:transform 0.4s ease; z-index:9999; }
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+@media(max-width:700px){
+  .top-bar{padding:16px 20px;}
+  .hero-main{flex-direction:column;padding:24px 20px;}
+  .about-grid,.contact-grid{grid-template-columns:1fr;}
+  .section-inner{padding:30px 16px;}
+  .business-img-frame{margin:0 20px 20px;}
+  #edit-panel{width:100%;}
+}
+</style>
+</head>
+<body>
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ============================
+     ADMIN BAR (top strip)
+============================ -->
+<div id="admin-bar" style="display:none;">
+  <div class="ab-title">
+    ⚙️ מצב עריכה
+    <span>| רואי ישראל</span>
+  </div>
+  <div class="ab-btns">
+    <button class="ab-btn ab-btn-edit" onclick="openPanel()">✏️ עריכת תוכן</button>
+    <button class="ab-btn ab-btn-save" onclick="saveAll()">💾 שמור</button>
+    <button class="ab-btn" style="background:var(--gold);color:var(--green-deep);" onclick="exportCode()">📋 ייצא קוד</button>
+    <div class="ab-saved" id="ab-saved">✓ נשמר!</div>
+  </div>
+</div>
+
+<!-- ============================
+     EDIT PANEL (sidebar)
+============================ -->
+<div id="overlay" onclick="closePanel()"></div>
+
+<div id="edit-panel">
+  <button class="ep-close" onclick="closePanel()">✕</button>
+  <div class="ep-header">
+    <h2>🎨 עריכת הדף</h2>
+    <p>שנה כל טקסט, תמונה וכפתור ללא קוד</p>
+  </div>
+
+  <!-- Panel tabs -->
+  <div class="ep-tabs">
+    <div class="ep-tab active" onclick="epTab('general',this)">🏠 כללי</div>
+    <div class="ep-tab" onclick="epTab('about',this)">👤 אודות</div>
+    <div class="ep-tab" onclick="epTab('treatments',this)">💆 טיפולים</div>
+    <div class="ep-tab" onclick="epTab('exercises',this)">🤸 תרגולים</div>
+    <div class="ep-tab" onclick="epTab('faqedit',this)">❓ שאלות</div>
+    <div class="ep-tab" onclick="epTab('contact',this)">📞 קשר</div>
+  </div>
+
+  <div class="ep-body">
+
+    <!-- *** TAB: GENERAL *** -->
+    <div class="ep-section active" id="ep-general">
+      <div class="ep-subtitle">🏷️ שם וכותרת</div>
+      <div class="ep-field">
+        <label>שם מלא / שם הקליניקה</label>
+        <input type="text" id="ef-name" value="רואי ישראל" oninput="liveUpdate('clinicName',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>תת-כותרת (מתחת לשם)</label>
+        <input type="text" id="ef-subtitle" value="מומחה תרפיית מגע | כפר סבא" oninput="liveUpdate('clinicSub',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>סיסמת הגיבורה (שורה קטנה)</label>
+        <input type="text" id="ef-tagline" value="✨ ריפוי · איזון · חידוש" oninput="liveUpdate('heroTagline',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>כותרת ראשית - שורה 1</label>
+        <input type="text" id="ef-h1" value="מגע שמרפא," oninput="liveUpdate('heroH1',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>כותרת ראשית - שורה 2 (זהב)</label>
+        <input type="text" id="ef-h2" value="טיפול שמשנה" oninput="liveUpdate('heroH2',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>תיאור קצר (הירו)</label>
+        <textarea id="ef-herodesc" oninput="liveUpdate('heroDesc',this.value)">קליניקה לנשים בכפר סבא. עיסוי רפואי, תרפיית מגע וטיפולי ספורט בגישה אישית ומכבדת. כי הגוף שלך מדבר – ואני קשוב.</textarea>
+      </div>
+
+      <hr class="ep-divider"/>
+      <div class="ep-subtitle">🖼️ תמונות</div>
+
+      <div class="ep-field">
+        <label>לוגו</label>
+        <div class="ep-field-img" id="ep-logo-wrap">
+          <img id="ep-logoImg" alt="לוגו"/>
+          <div class="img-hint" id="ep-logoHint">📷<br/>לחץ להעלאת לוגו</div>
+          <input type="file" accept="image/*" onchange="epUploadImg(this,'ep-logoImg','ep-logoHint','logoImg','logoHint')"/>
+        </div>
+      </div>
+      <div class="ep-field">
+        <label>תמונת פרופיל (תמונה שלך)</label>
+        <div class="ep-field-img" id="ep-profile-wrap">
+          <img id="ep-profileImg" alt="פרופיל"/>
+          <div class="img-hint" id="ep-profileHint">📸<br/>לחץ להעלאת תמונה שלך</div>
+          <input type="file" accept="image/*" onchange="epUploadImg(this,'ep-profileImg','ep-profileHint','profileImg','profilePh')"/>
+        </div>
+      </div>
+      <div class="ep-field">
+        <label>תמונת הקליניקה / עסק</label>
+        <div class="ep-field-img" id="ep-business-wrap">
+          <img id="ep-businessImg" alt="קליניקה"/>
+          <div class="img-hint" id="ep-businessHint">🏥<br/>לחץ להעלאת תמונת הקליניקה</div>
+          <input type="file" accept="image/*" onchange="epUploadImg(this,'ep-businessImg','ep-businessHint','businessImg','businessPh')"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- *** TAB: ABOUT *** -->
+    <div class="ep-section" id="ep-about">
+      <div class="ep-subtitle">📝 טקסט אודות</div>
+      <div class="ep-field">
+        <label>פסקה ראשונה</label>
+        <textarea id="ef-about1" oninput="liveUpdate('about1',this.value)">שמי רואי ישראל, מטפל מוסמך ומומחה בתרפיית מגע, עיסוי רפואי וטיפולי ספורטאים. הקליניקה שלי ממוקמת בכפר סבא ומיועדת לנשים בלבד.</textarea>
+      </div>
+      <div class="ep-field">
+        <label>פסקה שנייה</label>
+        <textarea id="ef-about2" oninput="liveUpdate('about2',this.value)">אני מאמין שהגוף מחזיק בו את כל התשובות – ותפקידי כמטפל הוא לעזור לו לשחרר, לרפא ולאזן. עם שנות ניסיון ומגוון שיטות טיפול, אני מתאים את הגישה בדיוק לצרכים שלך.</textarea>
+      </div>
+      <div class="ep-field">
+        <label>פסקה שלישית</label>
+        <textarea id="ef-about3" oninput="liveUpdate('about3',this.value)">אני מתמחה בטיפול במגוון שיטות וכאבים, החל מכאבי גב ועד מתח עצבי. כל טיפול הוא ייחודי ומותאם אישית.</textarea>
+      </div>
+
+      <hr class="ep-divider"/>
+      <div class="ep-subtitle">📍 פרטי קשר (כרטיס)</div>
+      <div class="ep-field">
+        <label>עיר / מיקום</label>
+        <input type="text" id="ef-city" value="כפר סבא" oninput="liveUpdate('city',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>שעות פעילות</label>
+        <input type="text" id="ef-hours" value="א'-ה' 09:00–20:00" oninput="liveUpdate('hours',this.value)"/>
+      </div>
+    </div>
+
+    <!-- *** TAB: TREATMENTS *** -->
+    <div class="ep-section" id="ep-treatments">
+      <div class="ep-note">✏️ ערוך כל טיפול – שם, תוכן ואמוג'י. השינויים מיד יופיעו בדף.</div>
+
+      <div class="treatment-edit-block">
+        <h4>🤲 טיפול 1</h4>
+        <div class="ep-field"><label>אמוג'י</label><input type="text" id="ef-t1-emoji" value="🤲" oninput="liveUpdate('t1emoji',this.value)" style="max-width:70px;text-align:center;font-size:20px;"/></div>
+        <div class="ep-field"><label>שם הטיפול</label><input type="text" id="ef-t1-title" value="תרפיית מגע" oninput="liveUpdate('t1title',this.value)"/></div>
+        <div class="ep-field"><label>תיאור</label><textarea id="ef-t1-body" oninput="liveUpdate('t1body',this.value)">תרפיית המגע היא שיטת טיפול הוליסטית המשלבת מגע מודע ומכוון לשחרור מתחים רגשיים ופיזיים. הטיפול מתאים לנשים הסובלות מכאבים כרוניים, עייפות, חרדה או מחפשות חיבור מחודש לגופן.</textarea></div>
+        <div class="ep-field"><label>שורת יתרונות</label><input type="text" id="ef-t1-benefits" value="שחרור מתחים, שיפור דימוי גוף, הפחתת חרדה, טיפול בטראומה" oninput="liveUpdate('t1benefits',this.value)"/></div>
+      </div>
+
+      <div class="treatment-edit-block">
+        <h4>🏥 טיפול 2</h4>
+        <div class="ep-field"><label>אמוג'י</label><input type="text" id="ef-t2-emoji" value="🏥" oninput="liveUpdate('t2emoji',this.value)" style="max-width:70px;text-align:center;font-size:20px;"/></div>
+        <div class="ep-field"><label>שם הטיפול</label><input type="text" id="ef-t2-title" value="עיסוי רפואי" oninput="liveUpdate('t2title',this.value)"/></div>
+        <div class="ep-field"><label>תיאור</label><textarea id="ef-t2-body" oninput="liveUpdate('t2body',this.value)">עיסוי רפואי הוא טיפול ממוקד ומקצועי המיועד לטפל בכאבים ספציפיים ולשקם פציעות. בניגוד לעיסוי רגיל, העיסוי הרפואי מבוסס על אנטומיה ומכוון לאזורי הבעיה המדויקים.</textarea></div>
+        <div class="ep-field"><label>שורת יתרונות</label><input type="text" id="ef-t2-benefits" value="כאבי גב, צוואר, כתפיים, מיגרנות, פציעות שרירים" oninput="liveUpdate('t2benefits',this.value)"/></div>
+      </div>
+
+      <div class="treatment-edit-block">
+        <h4>🏃 טיפול 3</h4>
+        <div class="ep-field"><label>אמוג'י</label><input type="text" id="ef-t3-emoji" value="🏃" oninput="liveUpdate('t3emoji',this.value)" style="max-width:70px;text-align:center;font-size:20px;"/></div>
+        <div class="ep-field"><label>שם הטיפול</label><input type="text" id="ef-t3-title" value="טיפול לספורטאיות" oninput="liveUpdate('t3title',this.value)"/></div>
+        <div class="ep-field"><label>תיאור</label><textarea id="ef-t3-body" oninput="liveUpdate('t3body',this.value)">הטיפול לספורטאיות מותאם לצרכים הייחודיים של נשים פעילות גופנית. בין אם את רצה, שוחה, עושה יוגה או כושר – הטיפול יעזור לגוף שלך להתאושש מהר יותר ולהגיע לביצועים טובים יותר.</textarea></div>
+        <div class="ep-field"><label>שורת יתרונות</label><input type="text" id="ef-t3-benefits" value="עיסוי שרירים עמוק, שחרור נקודות טריגר, מניעת פציעות" oninput="liveUpdate('t3benefits',this.value)"/></div>
+      </div>
+
+      <div class="treatment-edit-block">
+        <h4>✨ טיפול 4</h4>
+        <div class="ep-field"><label>אמוג'י</label><input type="text" id="ef-t4-emoji" value="✨" oninput="liveUpdate('t4emoji',this.value)" style="max-width:70px;text-align:center;font-size:20px;"/></div>
+        <div class="ep-field"><label>שם הטיפול</label><input type="text" id="ef-t4-title" value="הרפיה ושחרור מתחים" oninput="liveUpdate('t4title',this.value)"/></div>
+        <div class="ep-field"><label>תיאור</label><textarea id="ef-t4-body" oninput="liveUpdate('t4body',this.value)">בעולם הרצוף לחץ ומתח, הגוף צובר מתח שמתבטא בכאב, עייפות ונדודי שינה. הטיפול שלי מביא להרפיה עמוקה ולשחרור הצטברות מתחים בדרך מרגיעה ובטוחה.</textarea></div>
+        <div class="ep-field"><label>שורת יתרונות</label><input type="text" id="ef-t4-benefits" value="שינה טובה, הפחתת לחץ, תחושת קלילות" oninput="liveUpdate('t4benefits',this.value)"/></div>
+      </div>
+    </div>
+
+    <!-- *** TAB: EXERCISES *** -->
+    <div class="ep-section" id="ep-exercises">
+      <div class="ep-note">🎬 הדבק קישור YouTube לכל קטגוריית תרגול. הסרטון יופיע מיד.</div>
+
+      <div class="treatment-edit-block">
+        <h4>🦴 כאבי גב</h4>
+        <div class="ep-field"><label>שם הקטגוריה</label><input type="text" id="ef-ex1-title" value="כאבי גב" oninput="liveUpdate('ex1title',this.value)"/></div>
+        <div class="ep-field"><label>קישור YouTube</label><input type="text" id="ef-ex1-url" placeholder="https://youtube.com/watch?v=..." oninput="loadVideo('back',this.value)" style="direction:ltr;text-align:left;"/></div>
+      </div>
+      <div class="treatment-edit-block">
+        <h4>💆 כאבי צוואר</h4>
+        <div class="ep-field"><label>שם הקטגוריה</label><input type="text" id="ef-ex2-title" value="כאבי צוואר" oninput="liveUpdate('ex2title',this.value)"/></div>
+        <div class="ep-field"><label>קישור YouTube</label><input type="text" id="ef-ex2-url" placeholder="https://youtube.com/watch?v=..." oninput="loadVideo('neck',this.value)" style="direction:ltr;text-align:left;"/></div>
+      </div>
+      <div class="treatment-edit-block">
+        <h4>🧘 הרפיה</h4>
+        <div class="ep-field"><label>שם הקטגוריה</label><input type="text" id="ef-ex3-title" value="הרפיה ומתח" oninput="liveUpdate('ex3title',this.value)"/></div>
+        <div class="ep-field"><label>קישור YouTube</label><input type="text" id="ef-ex3-url" placeholder="https://youtube.com/watch?v=..." oninput="loadVideo('stress',this.value)" style="direction:ltr;text-align:left;"/></div>
+      </div>
+      <div class="treatment-edit-block">
+        <h4>⬆️ יציבה</h4>
+        <div class="ep-field"><label>שם הקטגוריה</label><input type="text" id="ef-ex4-title" value="יישור יציבה" oninput="liveUpdate('ex4title',this.value)"/></div>
+        <div class="ep-field"><label>קישור YouTube</label><input type="text" id="ef-ex4-url" placeholder="https://youtube.com/watch?v=..." oninput="loadVideo('posture',this.value)" style="direction:ltr;text-align:left;"/></div>
+      </div>
+    </div>
+
+    <!-- *** TAB: CONTACT *** -->
+    <div class="ep-section" id="ep-contact">
+      <div class="ep-subtitle">📞 פרטי יצירת קשר</div>
+      <div class="ep-field">
+        <label>מספר טלפון / וואטסאפ</label>
+        <input type="tel" id="ef-phone" value="0547655477" oninput="liveUpdate('phone',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>כתובת מייל</label>
+        <input type="email" id="ef-email" value="roey_israel@hotmail.com" oninput="liveUpdate('email',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>עיר / מיקום</label>
+        <input type="text" id="ef-city2" value="כפר סבא" oninput="liveUpdate('city',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>שעות פעילות</label>
+        <input type="text" id="ef-hours2" value="א'-ה' 09:00–20:00" oninput="liveUpdate('hours',this.value)"/>
+      </div>
+
+      <hr class="ep-divider"/>
+      <div class="ep-subtitle">💬 טקסט כפתורים</div>
+      <div class="ep-field">
+        <label>טקסט כפתור וואטסאפ (עליון)</label>
+        <input type="text" id="ef-btnwa" value="💬 וואטסאפ" oninput="liveUpdate('btnWa',this.value)"/>
+      </div>
+      <div class="ep-field">
+        <label>טקסט כפתור שיחה (עליון)</label>
+        <input type="text" id="ef-btncall" value="📞 התקשרי" oninput="liveUpdate('btnCall',this.value)"/>
+      </div>
+    </div>
+
+    <!-- *** TAB: FAQ EDIT *** -->
+    <div class="ep-section" id="ep-faqedit">
+      <div class="ep-note">✏️ ערוך כל שאלה ותשובה. השינויים יופיעו מיד בדף.</div>
+
+      <div class="treatment-edit-block">
+        <h4>❓ שאלה 1</h4>
+        <div class="ep-field"><label>שאלה</label><input type="text" id="ef-q1" value="כמה עולה טיפול?" oninput="liveUpdateFaq(0,'q',this.value)"/></div>
+        <div class="ep-field"><label>תשובה</label><textarea id="ef-a1" oninput="liveUpdateFaq(0,'a',this.value)">המחירים משתנים לפי סוג וארך הטיפול. לפרטים ותיאום תור – צרי קשר ישירות ואשמח לעדכן.</textarea></div>
+      </div>
+
+      <div class="treatment-edit-block">
+        <h4>❓ שאלה 2</h4>
+        <div class="ep-field"><label>שאלה</label><input type="text" id="ef-q2" value="כמה זמן נמשך טיפול?" oninput="liveUpdateFaq(1,'q',this.value)"/></div>
+        <div class="ep-field"><label>תשובה</label><textarea id="ef-a2" oninput="liveUpdateFaq(1,'a',this.value)">טיפול סטנדרטי נמשך כ-60 דקות. ישנם גם טיפולים קצרים של 45 דקות וארוכים של 90 דקות – בהתאם לצורך.</textarea></div>
+      </div>
+
+      <div class="treatment-edit-block">
+        <h4>❓ שאלה 3</h4>
+        <div class="ep-field"><label>שאלה</label><input type="text" id="ef-q3" value="האם הטיפול כואב?" oninput="liveUpdateFaq(2,'q',this.value)"/></div>
+        <div class="ep-field"><label>תשובה</label><textarea id="ef-a3" oninput="liveUpdateFaq(2,'a',this.value)">הטיפול מותאם אישית לרמת הנוחות שלך. יכול להיות תחושה של לחץ נעים, אך אף פעם לא כאב בלתי נסבל. תמיד תוכלי לציין אם משהו לא נוח.</textarea></div>
+      </div>
+
+      <div class="treatment-edit-block">
+        <h4>❓ שאלה 4</h4>
+        <div class="ep-field"><label>שאלה</label><input type="text" id="ef-q4" value="איך מגיעים לקליניקה?" oninput="liveUpdateFaq(3,'q',this.value)"/></div>
+        <div class="ep-field"><label>תשובה</label><textarea id="ef-a4" oninput="liveUpdateFaq(3,'a',this.value)">הקליניקה ממוקמת בכפר סבא. לאחר קביעת תור תקבלי כתובת מדויקת ופרטי גישה בוואטסאפ.</textarea></div>
+      </div>
+
+      <div class="treatment-edit-block">
+        <h4>❓ שאלה 5</h4>
+        <div class="ep-field"><label>שאלה</label><input type="text" id="ef-q5" value="האם צריך להתכונן לטיפול?" oninput="liveUpdateFaq(4,'q',this.value)"/></div>
+        <div class="ep-field"><label>תשובה</label><textarea id="ef-a5" oninput="liveUpdateFaq(4,'a',this.value)">מומלץ להגיע עם בגדים נוחים, לא לאכול ארוחה כבדה שעה לפני, ולהגיע עם נפש פתוחה 😊 לא נדרשת הכנה מיוחדת.</textarea></div>
+      </div>
+
+      <div class="treatment-edit-block">
+        <h4>❓ שאלה 6</h4>
+        <div class="ep-field"><label>שאלה</label><input type="text" id="ef-q6" value="לאיזו בעיה הטיפול מתאים?" oninput="liveUpdateFaq(5,'q',this.value)"/></div>
+        <div class="ep-field"><label>תשובה</label><textarea id="ef-a6" oninput="liveUpdateFaq(5,'a',this.value)">הטיפולים מתאימים למגוון רחב: כאבי גב, צוואר וכתפיים, מתח ולחץ נפשי, פציעות ספורט, עייפות כרונית, כאבי ראש ומיגרנות.</textarea></div>
+      </div>
+
+      <div class="ep-note" style="margin-top:16px;">🖼️ <strong>גלריה</strong> — העלאת תמונות לגלריה נעשית ישירות בלשונית הגלריה בדף (כפתור "העלאת תמונות").</div>
+    </div>
+
+  </div><!-- end ep-body -->
+</div><!-- end edit-panel -->
+
+<!-- ============================
+     PAGE CONTENT
+============================ -->
+<div class="page-wrap">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="top-bar">
+    <div class="logo-area">
+      <div class="logo-img-wrap">
+        <img id="logoImg" alt="לוגו"/>
+        <span class="logo-placeholder-text">🌿</span>
+      </div>
+      <div class="clinic-name-area">
+        <h1 id="clinicName">רואי ישראל</h1>
+        <p id="clinicSub">מומחה תרפיית מגע | כפר סבא</p>
+      </div>
+    </div>
+    <div class="contact-quick">
+      <a id="btnWaTop" href="https://wa.me/972547655477" class="btn-wa" target="_blank">💬 וואטסאפ</a>
+      <a id="btnCallTop" href="tel:0547655477" class="btn-call">📞 התקשרי</a>
+    </div>
+  </div>
+
+  <div class="hero-main">
+    <div class="hero-text">
+      <p class="tagline" id="heroTagline">✨ ריפוי · איזון · חידוש</p>
+      <h2 id="heroH"><span id="heroH1">מגע שמרפא,</span><br/><em id="heroH2">טיפול שמשנה</em></h2>
+      <p id="heroDesc">קליניקה לנשים בכפר סבא. עיסוי רפואי, תרפיית מגע וטיפולי ספורט בגישה אישית ומכבדת. כי הגוף שלך מדבר – ואני קשוב.</p>
+    </div>
+    <div class="profile-img-frame">
+      <img id="profileImg" alt="רואי ישראל"/>
+      <div class="profile-ph" id="profilePh">📸<br/>תמונה שלי</div>
+    </div>
+  </div>
+
+  <div class="business-img-frame">
+    <img id="businessImg" alt="הקליניקה"/>
+    <div class="business-ph" id="businessPh">🏥 תמונת הקליניקה</div>
+  </div>
+</div>
+
+<!-- NAV TABS -->
+<div class="nav-tabs-wrap">
+  <div class="nav-tabs">
+    <a class="nav-tab nav-tab-home" href="https://roeymedicalmassage.blogspot.com" target="_blank">🏠 דף הבית</a>
+    <div class="nav-tab active" onclick="showSection('about',this)">🌿 אודות</div>
+    <div class="nav-tab" onclick="showSection('articles',this)">📰 כתבות</div>
+    <div class="nav-tab" onclick="showSection('treatments',this)">💆 סוגי טיפולים</div>
+    <div class="nav-tab" onclick="showSection('exercises',this)">🤸 תרגולים</div>
+    <div class="nav-tab" onclick="showSection('reviews',this)">⭐ חוות דעת</div>
+    <div class="nav-tab" onclick="showSection('faq',this)">❓ שאלות נפוצות</div>
+    <div class="nav-tab" onclick="showSection('gallery',this)">🖼️ גלריה</div>
+    <div class="nav-tab" onclick="showSection('contact',this)">📞 צרי קשר</div>
+  </div>
+</div>
+
+<!-- ===== ABOUT ===== -->
+<div class="section active" id="sec-about">
+  <div class="section-inner">
+    <h2 class="section-title">קצת <span>עליי</span></h2>
+    <div class="section-divider"></div>
+    <div class="about-grid">
+      <div class="about-text">
+        <p id="about1">שמי <strong>רואי ישראל</strong>, מטפל מוסמך ומומחה בתרפיית מגע, עיסוי רפואי וטיפולי ספורטאים. הקליניקה שלי ממוקמת בכפר סבא ומיועדת <strong>לנשים בלבד</strong>.</p>
+        <p id="about2">אני מאמין שהגוף מחזיק בו את כל התשובות – ותפקידי כמטפל הוא לעזור לו לשחרר, לרפא ולאזן. עם שנות ניסיון ומגוון שיטות טיפול, אני מתאים את הגישה בדיוק לצרכים שלך.</p>
+        <p id="about3">אני מתמחה בטיפול במגוון שיטות וכאבים, החל מכאבי גב ועד מתח עצבי. כל טיפול הוא ייחודי ומותאם אישית.</p>
+        <div class="specialties">
+          <span class="specialty-tag">🤲 תרפיית מגע</span>
+          <span class="specialty-tag">💆 עיסוי רפואי</span>
+          <span class="specialty-tag">🏃 טיפולי ספורטאים</span>
+          <span class="specialty-tag">🌿 שחרור כאב</span>
+          <span class="specialty-tag">⚡ הפחתת מתח</span>
+          <span class="specialty-tag">🌺 לנשים בלבד</span>
+        </div>
+      </div>
+      <div class="about-card">
+        <h3>📋 פרטי יצירת קשר</h3>
+        <div class="info-row"><div class="info-icon">📍</div><div><strong>מיקום:</strong> <span id="cityDisplay">כפר סבא</span></div></div>
+        <div class="info-row"><div class="info-icon">📞</div><div><strong>טלפון:</strong> <a id="phoneLink" href="tel:0547655477" style="color:var(--green-mid)"><span id="phoneDisplay">054-765-5477</span></a></div></div>
+        <div class="info-row"><div class="info-icon">📧</div><div><strong>מייל:</strong> <a id="emailLink" href="mailto:roey_israel@hotmail.com" style="color:var(--green-mid)"><span id="emailDisplay">roey_israel@hotmail.com</span></a></div></div>
+        <div class="info-row"><div class="info-icon">⏰</div><div><span id="hoursDisplay">א'-ה' 09:00–20:00</span></div></div>
+        <div class="info-row"><div class="info-icon">👩</div><div>מיועד <strong>לנשים בלבד</strong></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ARTICLES ===== -->
+<div class="section" id="sec-articles">
+  <div class="section-inner">
+    <h2 class="section-title">ה<span>כתבות</span> שלי</h2>
+    <div class="section-divider"></div>
+    <p style="color:var(--text-light);font-size:14px;margin-bottom:24px;">הכתבות נטענות אוטומטית מהבלוג שלי — כל פוסט חדש שאפרסם יופיע כאן! 🔄</p>
+
+    <!-- loading state -->
+    <div id="articles-loading" style="text-align:center;padding:40px;color:var(--text-light);">
+      <div style="font-size:32px;margin-bottom:12px;animation:spin 1.2s linear infinite;display:inline-block;">🌿</div>
+      <p>טוען כתבות...</p>
+    </div>
+
+    <!-- empty state -->
+    <div id="articles-empty" style="display:none;text-align:center;padding:50px 20px;">
+      <div style="font-size:48px;margin-bottom:16px;">📝</div>
+      <h3 style="color:var(--green-deep);margin-bottom:8px;">עדיין אין כתבות</h3>
+      <p style="color:var(--text-light);margin-bottom:20px;">כשתפרסם פוסט ראשון בבלוגר, הוא יופיע כאן אוטומטית</p>
+      <a href="https://roeymedicalmassage.blogspot.com" target="_blank" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:var(--green-mid);color:white;border-radius:50px;text-decoration:none;font-weight:600;">🖊️ כתוב פוסט ראשון</a>
+    </div>
+
+    <!-- articles grid - filled by JS -->
+    <div class="articles-grid" id="articles-grid" style="display:none;"></div>
+
+    <!-- link to blog -->
+    <div id="articles-footer" style="display:none;text-align:center;margin-top:32px;">
+      <a href="https://roeymedicalmassage.blogspot.com" target="_blank" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border:2px solid var(--green-mid);color:var(--green-mid);border-radius:50px;text-decoration:none;font-weight:600;font-size:14px;transition:all 0.3s;" onmouseover="this.style.background='var(--green-mid)';this.style.color='white'" onmouseout="this.style.background='transparent';this.style.color='var(--green-mid)'">📰 לכל הכתבות בבלוג ←</a>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TREATMENTS ===== -->
+<div class="section" id="sec-treatments">
+  <div class="section-inner">
+    <h2 class="section-title">סוגי <span>טיפולים</span></h2>
+    <div class="section-divider"></div>
+    <div class="treatments-accordion">
+
+      <div class="treatment-item">
+        <div class="treatment-header" onclick="toggleTreatment(this)">
+          <div class="treatment-header-left">
+            <div class="treatment-emoji" id="t1emoji">🤲</div>
+            <h3 id="t1title">תרפיית מגע</h3>
+          </div>
+          <span class="treatment-arrow">▾</span>
+        </div>
+        <div class="treatment-body">
+          <p id="t1body">תרפיית המגע היא שיטת טיפול הוליסטית המשלבת מגע מודע ומכוון לשחרור מתחים רגשיים ופיזיים. הטיפול מתאים לנשים הסובלות מכאבים כרוניים, עייפות, חרדה או מחפשות חיבור מחודש לגופן.</p>
+          <p style="margin-top:12px"><strong>יתרונות:</strong> <span id="t1benefits">שחרור מתחים, שיפור דימוי גוף, הפחתת חרדה, טיפול בטראומה</span></p>
+          <a id="t1walink" href="https://wa.me/972547655477?text=שלום רואי, אני מעוניינת לשמוע על תרפיית מגע" target="_blank" class="t-link">💬 שאלי אותי על הטיפול</a>
+        </div>
+      </div>
+
+      <div class="treatment-item">
+        <div class="treatment-header" onclick="toggleTreatment(this)">
+          <div class="treatment-header-left">
+            <div class="treatment-emoji" id="t2emoji">🏥</div>
+            <h3 id="t2title">עיסוי רפואי</h3>
+          </div>
+          <span class="treatment-arrow">▾</span>
+        </div>
+        <div class="treatment-body">
+          <p id="t2body">עיסוי רפואי הוא טיפול ממוקד ומקצועי המיועד לטפל בכאבים ספציפיים ולשקם פציעות. בניגוד לעיסוי רגיל, העיסוי הרפואי מבוסס על אנטומיה ומכוון לאזורי הבעיה המדויקים.</p>
+          <p style="margin-top:12px"><strong>מתאים ל:</strong> <span id="t2benefits">כאבי גב, צוואר, כתפיים, מיגרנות, פציעות שרירים</span></p>
+          <a id="t2walink" href="https://wa.me/972547655477?text=שלום רואי, אני מעוניינת לשמוע על עיסוי רפואי" target="_blank" class="t-link">💬 שאלי אותי על הטיפול</a>
+        </div>
+      </div>
+
+      <div class="treatment-item">
+        <div class="treatment-header" onclick="toggleTreatment(this)">
+          <div class="treatment-header-left">
+            <div class="treatment-emoji" id="t3emoji">🏃</div>
+            <h3 id="t3title">טיפול לספורטאיות</h3>
+          </div>
+          <span class="treatment-arrow">▾</span>
+        </div>
+        <div class="treatment-body">
+          <p id="t3body">הטיפול לספורטאיות מותאם לצרכים הייחודיים של נשים פעילות גופנית. בין אם את רצה, שוחה, עושה יוגה או כושר – הטיפול יעזור לגוף שלך להתאושש מהר יותר.</p>
+          <p style="margin-top:12px"><strong>כולל:</strong> <span id="t3benefits">עיסוי שרירים עמוק, שחרור נקודות טריגר, מניעת פציעות</span></p>
+          <a id="t3walink" href="https://wa.me/972547655477?text=שלום רואי, אני מעוניינת לשמוע על טיפול לספורטאיות" target="_blank" class="t-link">💬 שאלי אותי על הטיפול</a>
+        </div>
+      </div>
+
+      <div class="treatment-item">
+        <div class="treatment-header" onclick="toggleTreatment(this)">
+          <div class="treatment-header-left">
+            <div class="treatment-emoji" id="t4emoji">✨</div>
+            <h3 id="t4title">הרפיה ושחרור מתחים</h3>
+          </div>
+          <span class="treatment-arrow">▾</span>
+        </div>
+        <div class="treatment-body">
+          <p id="t4body">בעולם הרצוף לחץ ומתח, הגוף צובר מתח שמתבטא בכאב, עייפות ונדודי שינה. הטיפול שלי מביא להרפיה עמוקה ולשחרור הצטברות מתחים בדרך מרגיעה ובטוחה.</p>
+          <p style="margin-top:12px"><strong>תוצאות:</strong> <span id="t4benefits">שינה טובה, הפחתת לחץ, תחושת קלילות</span></p>
+          <a id="t4walink" href="https://wa.me/972547655477?text=שלום רואי, אני מעוניינת לשמוע על טיפול הרפיה" target="_blank" class="t-link">💬 שאלי אותי על הטיפול</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===== EXERCISES ===== -->
+<div class="section" id="sec-exercises">
+  <div class="section-inner">
+    <h2 class="section-title">תרגולים <span>ביתיים</span></h2>
+    <div class="section-divider"></div>
+    <div class="exercises-tabs">
+      <div class="ex-tab active" onclick="showExercise('back',this)">🦴 <span id="ex1title">כאבי גב</span></div>
+      <div class="ex-tab" onclick="showExercise('neck',this)">💆 <span id="ex2title">כאבי צוואר</span></div>
+      <div class="ex-tab" onclick="showExercise('stress',this)">🧘 <span id="ex3title">הרפיה ומתח</span></div>
+      <div class="ex-tab" onclick="showExercise('posture',this)">⬆️ <span id="ex4title">יישור יציבה</span></div>
+    </div>
+    <div class="video-container active" id="ex-back">
+      <div class="video-wrap">
+        <h3>🦴 תרגולים לשחרור כאבי גב</h3>
+        <p>תרגולים פשוטים לביצוע בבית</p>
+        <div class="video-embed" id="embed-back"><span class="yt-icon">▶️</span><span>הוסף קישור YouTube בפאנל העריכה</span></div>
+      </div>
+    </div>
+    <div class="video-container" id="ex-neck">
+      <div class="video-wrap">
+        <h3>💆 תרגולים לכאבי צוואר וכתפיים</h3>
+        <p>שחרור מתח בצוואר ובכתפיים</p>
+        <div class="video-embed" id="embed-neck"><span class="yt-icon">▶️</span><span>הוסף קישור YouTube בפאנל העריכה</span></div>
+      </div>
+    </div>
+    <div class="video-container" id="ex-stress">
+      <div class="video-wrap">
+        <h3>🧘 תרגילי הרפיה ומדיטציה</h3>
+        <p>נשימות והרפיה לשחרור מתח יומיומי</p>
+        <div class="video-embed" id="embed-stress"><span class="yt-icon">▶️</span><span>הוסף קישור YouTube בפאנל העריכה</span></div>
+      </div>
+    </div>
+    <div class="video-container" id="ex-posture">
+      <div class="video-wrap">
+        <h3>⬆️ תרגילים ליישור יציבה</h3>
+        <p>חיזוק שרירי הגב ושיפור היציבה</p>
+        <div class="video-embed" id="embed-posture"><span class="yt-icon">▶️</span><span>הוסף קישור YouTube בפאנל העריכה</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== REVIEWS ===== -->
+<div class="section" id="sec-reviews">
+  <div class="section-inner">
+    <h2 class="section-title">מה <span>אומרות</span> המטופלות</h2>
+    <div class="section-divider"></div>
+    <div class="reviews-grid" id="reviewsGrid">
+      <div class="review-card">
+        <div class="review-img-placeholder">⭐</div>
+        <div class="review-caption"><div class="stars">★★★★★</div><p>כאן תופיע תמונת ביקורת אמיתית</p></div>
+      </div>
+    </div>
+    <button class="upload-reviews-btn">
+      📸 העלאת תמונות ביקורת
+      <input type="file" accept="image/*" multiple="multiple" onchange="uploadReviews(this)"/>
+    </button>
+  </div>
+</div>
+
+<!-- ===== FAQ ===== -->
+<div class="section" id="sec-faq">
+  <div class="section-inner">
+    <h2 class="section-title">שאלות <span>נפוצות</span></h2>
+    <div class="section-divider"></div>
+    <div class="faq-list" id="faqList">
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span id="faq-q-0">💰 כמה עולה טיפול?</span>
+          <span class="faq-arrow">▾</span>
+        </div>
+        <div class="faq-a" id="faq-a-0">המחיר משתנה לפי סוג הטיפול ומשך הזמן. מוזמנת לצור קשר לקבלת מחירון מלא ומותאם אישית. <a href="https://wa.me/972547655477?text=שלום רואי, אשמח לקבל מחירון" target="_blank" style="color:var(--green-mid);font-weight:600;">שלחי הודעה בוואטסאפ ←</a></div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span id="faq-q-1">⏱️ כמה זמן נמשך טיפול?</span>
+          <span class="faq-arrow">▾</span>
+        </div>
+        <div class="faq-a" id="faq-a-1">טיפול סטנדרטי נמשך בין 45 דקות לשעה. טיפול מורחב יכול להגיע עד 90 דקות, בהתאם לצרכים האישיים שלך.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span id="faq-q-2">😟 האם הטיפול כואב?</span>
+          <span class="faq-arrow">▾</span>
+        </div>
+        <div class="faq-a" id="faq-a-2">הטיפול מותאם אישית לרמת הנוחות שלך. יכול להיות תחושה של לחץ נעים, אך אף פעם לא כאב בלתי נסבל. תמיד תוכלי לציין אם משהו לא נוח.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span id="faq-q-3">📍 איך מגיעים לקליניקה?</span>
+          <span class="faq-arrow">▾</span>
+        </div>
+        <div class="faq-a" id="faq-a-3">הקליניקה ממוקמת בכפר סבא. לאחר קביעת תור תקבלי כתובת מדויקת ופרטי גישה בוואטסאפ.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span id="faq-q-4">📅 האם צריך להתכונן לטיפול?</span>
+          <span class="faq-arrow">▾</span>
+        </div>
+        <div class="faq-a" id="faq-a-4">מומלץ להגיע עם בגדים נוחים, לא לאכול ארוחה כבדה שעה לפני, ולהגיע עם נפש פתוחה 😊 לא נדרשת הכנה מיוחדת.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span id="faq-q-5">🌿 לאיזו בעיה הטיפול מתאים?</span>
+          <span class="faq-arrow">▾</span>
+        </div>
+        <div class="faq-a" id="faq-a-5">הטיפולים מתאימים למגוון רחב: כאבי גב, צוואר וכתפיים, מתח ולחץ נפשי, פציעות ספורט, עייפות כרונית, כאבי ראש ומיגרנות.</div>
+      </div>
+
+    </div>
+    <div style="margin-top:32px;padding:24px;background:linear-gradient(135deg,var(--green-deep),var(--green-mid));border-radius:20px;text-align:center;">
+      <p style="color:var(--green-pale);font-size:14px;margin-bottom:14px;">יש לך שאלה שלא מופיעה כאן?</p>
+      <a href="https://wa.me/972547655477?text=שלום רואי, יש לי שאלה..." target="_blank" class="btn-wa" style="display:inline-flex;">💬 שאלי אותי ישירות</a>
+    </div>
+  </div>
+</div>
+
+<!-- ===== GALLERY ===== -->
+<div class="section" id="sec-gallery">
+  <div class="section-inner">
+    <h2 class="section-title">ה<span>גלריה</span> שלי</h2>
+    <div class="section-divider"></div>
+    <p style="color:var(--text-light);font-size:14px;margin-bottom:28px;">תמונות מהקליניקה, מהטיפולים ומהאווירה 🌿</p>
+    <div class="gallery-grid" id="galleryGrid">
+      <div class="gallery-placeholder"><span>🌿</span><p>תמונה מהקליניקה</p></div>
+      <div class="gallery-placeholder"><span>💆</span><p>אווירת הטיפול</p></div>
+      <div class="gallery-placeholder"><span>✨</span><p>העלי תמונות</p></div>
+    </div>
+    <div style="margin-top:28px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+      <button class="upload-reviews-btn" style="background:var(--green-mid);">
+        📸 העלאת תמונות לגלריה
+        <input type="file" accept="image/*" multiple="multiple" onchange="uploadGallery(this)"/>
+      </button>
+      <span style="font-size:13px;color:var(--text-light);">ניתן להעלות מספר תמונות בבת אחת</span>
+    </div>
+    <div id="lightbox" onclick="closeLightbox()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:99999;align-items:center;justify-content:center;cursor:zoom-out;">
+      <img id="lightbox-img" style="max-width:90vw;max-height:90vh;border-radius:12px;object-fit:contain;" alt=""/>
+      <button onclick="event.stopPropagation();closeLightbox()" style="position:absolute;top:20px;right:20px;background:rgba(255,255,255,0.15);border:none;color:white;width:44px;height:44px;border-radius:50%;font-size:22px;cursor:pointer;">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONTACT ===== -->
+<div class="section" id="sec-contact">
+  <div class="section-inner">
+    <h2 class="section-title">צרי <span>קשר</span></h2>
+    <div class="section-divider"></div>
+    <div class="contact-grid">
+      <div class="form-card">
+        <h3>השאירי פרטים</h3>
+        <p class="sub">אחזור אליך תוך זמן קצר 💚</p>
+        <div class="form-group"><label>שם מלא *</label><input type="text" id="fname" placeholder="שמך"/></div>
+        <div class="form-group"><label>מספר טלפון *</label><input type="tel" id="fphone" placeholder="05X-XXXXXXX"/></div>
+        <div class="form-group"><label>הודעה</label><textarea id="fmessage" placeholder="במה אוכל לעזור לך?"></textarea></div>
+        <button class="btn-submit" onclick="sendToWhatsApp()">💬 שלחי הודעה בוואטסאפ</button>
+      </div>
+      <div class="contact-info-card">
+        <h3>📬 דרכי יצירת קשר</h3>
+        <div class="cinfo-row"><div class="cinfo-icon">📍</div><div class="cinfo-text"><strong>מיקום</strong><span id="cityDisplay2">כפר סבא</span></div></div>
+        <div class="cinfo-row"><div class="cinfo-icon">📞</div><div class="cinfo-text"><strong>טלפון</strong><span id="phoneDisplay2">054-765-5477</span></div></div>
+        <div class="cinfo-row"><div class="cinfo-icon">📧</div><div class="cinfo-text"><strong>מייל</strong><span id="emailDisplay2">roey_israel@hotmail.com</span></div></div>
+        <div class="cinfo-row"><div class="cinfo-icon">⏰</div><div class="cinfo-text"><strong>שעות</strong><span id="hoursDisplay2">א'-ה' 09:00–20:00</span></div></div>
+        <div class="big-btns">
+          <a id="bigBtnWa" href="https://wa.me/972547655477" class="big-btn big-btn-wa" target="_blank">💬 וואטסאפ</a>
+          <a id="bigBtnCall" href="tel:0547655477" class="big-btn big-btn-call">📞 שיחה</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="footer">
+  <p>© 2025 <span id="footerName">רואי ישראל</span> · קליניקה לנשים בכפר סבא · <a id="footerPhone" href="tel:0547655477">054-765-5477</a> · <a id="footerEmail" href="mailto:roey_israel@hotmail.com">roey_israel@hotmail.com</a></p>
+</div>
+
+</div><!-- end page-wrap -->
+<script>
+// ============================
+// FAQ TOGGLE
+// ============================
+function toggleFaq(el) {
+  const ans = el.nextElementSibling;
+  const isOpen = el.classList.contains('open');
+  document.querySelectorAll('.faq-q').forEach(q => { q.classList.remove('open'); q.nextElementSibling.classList.remove('open'); });
+  if (!isOpen) { el.classList.add('open'); ans.classList.add('open'); }
+}
+
+// ============================
+// FAQ LIVE EDIT
+// ============================
+function liveUpdateFaq(index, type, value) {
+  const el = document.getElementById('faq-' + type + '-' + index);
+  if (el) el.textContent = value;
+}
+
+// ============================
+// GALLERY UPLOAD + LIGHTBOX
+// ============================
+function uploadGallery(input) {
+  const grid = document.getElementById('galleryGrid');
+  // remove placeholders on first upload
+  grid.querySelectorAll('.gallery-placeholder').forEach(p => p.remove());
+  Array.from(input.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const wrap = document.createElement('div');
+      wrap.className = 'gallery-img-wrap';
+      wrap.onclick = () => openLightbox(e.target.result);
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.alt = 'גלריה';
+      wrap.appendChild(img);
+      grid.appendChild(wrap);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function openLightbox(src) {
+  const lb = document.getElementById('lightbox');
+  document.getElementById('lightbox-img').src = src;
+  lb.style.display = 'flex';
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').style.display = 'none';
+}
+
+// ============================
+// BLOGGER FEED - AUTO LOAD POSTS
+// ============================
+const BLOG_URL = 'https://roeymedicalmassage.blogspot.com';
+const FEED_URL = BLOG_URL + '/feeds/posts/default?alt=json&max-results=12';
+
+function loadBlogPosts() {
+  const script = document.createElement('script');
+  script.src = FEED_URL + '&callback=renderPosts';
+  document.head.appendChild(script);
+  // fallback timeout
+  setTimeout(() => {
+    const loading = document.getElementById('articles-loading');
+    if (loading && loading.style.display !== 'none') {
+      loading.style.display = 'none';
+      document.getElementById('articles-empty').style.display = 'block';
+    }
+  }, 6000);
+}
+
+function renderPosts(data) {
+  const loading = document.getElementById('articles-loading');
+  const grid = document.getElementById('articles-grid');
+  const empty = document.getElementById('articles-empty');
+  const footer = document.getElementById('articles-footer');
+
+  loading.style.display = 'none';
+
+  const entries = data.feed.entry;
+  if (!entries || entries.length === 0) {
+    empty.style.display = 'block';
+    return;
+  }
+
+  grid.style.display = 'grid';
+  footer.style.display = 'block';
+
+  const emojis = ['🌿','💆','🤲','🏃','✨','🦴','💚','🌺'];
+
+  entries.forEach((entry, i) => {
+    // title
+    const title = entry.title.$t;
+
+    // link to post
+    const link = entry.link.find(l => l.rel === 'alternate')?.href || BLOG_URL;
+
+    // summary
+    let summary = '';
+    if (entry.summary) summary = entry.summary.$t.replace(/<[^>]+>/g,'').substring(0, 100) + '...';
+    else if (entry.content) summary = entry.content.$t.replace(/<[^>]+>/g,'').substring(0, 100) + '...';
+
+    // thumbnail
+    let imgHtml = `<div class="article-img">${emojis[i % emojis.length]}</div>`;
+    if (entry.media$thumbnail) {
+      const thumb = entry.media$thumbnail.url.replace('s72-c','s400-c');
+      imgHtml = `<div class="article-img" style="padding:0;overflow:hidden;"><img src="${thumb}" style="width:100%;height:100%;object-fit:cover;" alt="${title}"/></div>`;
+    } else {
+      // try to find image in content
+      if (entry.content) {
+        const imgMatch = entry.content.$t.match(/<img[^/>]+src="([^"]+)"/);
+        if (imgMatch) {
+          imgHtml = `<div class="article-img" style="padding:0;overflow:hidden;"><img src="${imgMatch[1]}" style="width:100%;height:100%;object-fit:cover;" alt="${title}"/></div>`;
+        }
+      }
+    }
+
+    // date
+    const date = entry.published.$t.substring(0,10);
+
+    const card = document.createElement('div');
+    card.className = 'article-card';
+    card.innerHTML = `
+      ${imgHtml}
+      <div class="article-body">
+        <div style="font-size:11px;color:var(--text-light);margin-bottom:6px;">${date}</div>
+        <h3>${title}</h3>
+        <p>${summary}</p>
+        <a href="${link}" target="_blank" class="read-more">קראי עוד ←</a>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+// Load posts when articles tab is clicked
+const origShowSection = window.showSection;
+
+// ============================
+// PANEL OPEN / CLOSE
+// ============================
+function openPanel() {
+  document.getElementById('edit-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+function closePanel() {
+  document.getElementById('edit-panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ============================
+// PANEL TABS
+// ============================
+function epTab(name, el) {
+  document.querySelectorAll('.ep-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.ep-section').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('ep-' + name).classList.add('active');
+}
+
+// ============================
+// LIVE UPDATE ENGINE
+// ============================
+function liveUpdate(key, val) {
+  const map = {
+    clinicName:    ['clinicName','footerName'],
+    clinicSub:     ['clinicSub'],
+    heroTagline:   ['heroTagline'],
+    heroH1:        ['heroH1'],
+    heroH2:        ['heroH2'],
+    heroDesc:      ['heroDesc'],
+    about1:        ['about1'],
+    about2:        ['about2'],
+    about3:        ['about3'],
+    city:          ['cityDisplay','cityDisplay2'],
+    hours:         ['hoursDisplay','hoursDisplay2'],
+    t1emoji:       ['t1emoji'],
+    t1title:       ['t1title'],
+    t1body:        ['t1body'],
+    t1benefits:    ['t1benefits'],
+    t2emoji:       ['t2emoji'],
+    t2title:       ['t2title'],
+    t2body:        ['t2body'],
+    t2benefits:    ['t2benefits'],
+    t3emoji:       ['t3emoji'],
+    t3title:       ['t3title'],
+    t3body:        ['t3body'],
+    t3benefits:    ['t3benefits'],
+    t4emoji:       ['t4emoji'],
+    t4title:       ['t4title'],
+    t4body:        ['t4body'],
+    t4benefits:    ['t4benefits'],
+    ex1title:      ['ex1title'],
+    ex2title:      ['ex2title'],
+    ex3title:      ['ex3title'],
+    ex4title:      ['ex4title'],
+    btnWa:         ['btnWaTop'],
+    btnCall:       ['btnCallTop'],
+  };
+  if (map[key]) {
+    map[key].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    });
+  }
+  // phone / email special handling
+  if (key === 'phone') {
+    const clean = val.replace(/\D/g,'');
+    const intl = '972' + clean.replace(/^0/,'');
+    ['phoneDisplay','phoneDisplay2','footerPhone'].forEach(id => { const e=document.getElementById(id); if(e) e.textContent = val; });
+    ['phoneLink','btnCallTop','bigBtnCall','footerPhone'].forEach(id => {
+      const e = document.getElementById(id);
+      if (e) {
+        if (e.tagName === 'A') {
+          if (id==='btnCallTop'||id==='bigBtnCall'||id==='footerPhone') e.href='tel:'+val;
+          if (id==='phoneLink') e.href='tel:'+val;
+        }
+      }
+    });
+    // update all wa links
+    document.querySelectorAll('[id$="walink"],[id="btnWaTop"],[id="bigBtnWa"]').forEach(e => {
+      if (e.href && e.href.includes('wa.me')) {
+        e.href = e.href.replace(/wa\.me\/\d+/, 'wa.me/'+intl);
+      }
+    });
+  }
+  if (key === 'email') {
+    ['emailDisplay','emailDisplay2'].forEach(id => { const e=document.getElementById(id); if(e) e.textContent=val; });
+    ['emailLink','footerEmail'].forEach(id => { const e=document.getElementById(id); if(e&&e.tagName==='A') e.href='mailto:'+val; });
+  }
+}
+
+// ============================
+// IMAGE UPLOADS (panel -> page)
+// ============================
+function epUploadImg(input, epImgId, epHintId, pageImgId, pageHintId) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    // update preview in panel
+    const epImg = document.getElementById(epImgId);
+    const epHint = document.getElementById(epHintId);
+    if (epImg) { epImg.src = e.target.result; epImg.style.display = 'block'; }
+    if (epHint) epHint.style.display = 'none';
+    // update actual page
+    const pageImg = document.getElementById(pageImgId);
+    const pageHint = document.getElementById(pageHintId);
+    if (pageImg) { pageImg.src = e.target.result; pageImg.style.display = 'block'; }
+    if (pageHint) pageHint.style.display = 'none';
+    // special: logo placeholder text
+    if (pageImgId === 'logoImg') {
+      const lpt = document.querySelector('.logo-placeholder-text');
+      if (lpt) lpt.style.display = 'none';
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+// ============================
+// SECTION NAVIGATION
+// ============================
+function showSection(name, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab:not(.nav-tab-home)').forEach(t => t.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+  el.classList.add('active');
+  // load blog posts on first visit to articles tab
+  if (name === 'articles' && !window._postsLoaded) {
+    window._postsLoaded = true;
+    loadBlogPosts();
+  }
+}
+
+// ============================
+// TREATMENT ACCORDION
+// ============================
+function toggleTreatment(header) {
+  const body = header.nextElementSibling;
+  const isOpen = header.classList.contains('open');
+  document.querySelectorAll('.treatment-header').forEach(h => {
+    h.classList.remove('open');
+    h.nextElementSibling.classList.remove('open');
+  });
+  if (!isOpen) { header.classList.add('open'); body.classList.add('open'); }
+}
+
+// ============================
+// EXERCISE TABS
+// ============================
+function showExercise(name, el) {
+  document.querySelectorAll('.video-container').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.ex-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('ex-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ============================
+// YOUTUBE
+// ============================
+function loadVideo(key, url) {
+  if (!url) return;
+  const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  const embed = document.getElementById('embed-' + key);
+  if (match && embed) {
+    embed.innerHTML = '<iframe width="100%" style="aspect-ratio:16/9;border-radius:12px;" src="https://www.youtube.com/embed/'+match[1]+'" frameborder="0" allowfullscreen="allowfullscreen"></iframe>';
+    embed.style.background = 'none';
+    embed.style.border = 'none';
+  }
+}
+
+// ============================
+// ARTICLE FILTER
+// ============================
+function filterArticles(cat, el) {
+  document.querySelectorAll('.art-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.article-card').forEach(card => {
+    card.style.display = (cat==='all' || card.dataset.cat===cat) ? 'block' : 'none';
+  });
+}
+
+// ============================
+// REVIEW UPLOAD
+// ============================
+function uploadReviews(input) {
+  const grid = document.getElementById('reviewsGrid');
+  Array.from(input.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const card = document.createElement('div');
+      card.className = 'review-card';
+      card.innerHTML = `<img src="${e.target.result}" class="review-img" alt="ביקורת"/><div class="review-caption"><div class="stars">★★★★★</div><p>ביקורת מטופלת מרוצה</p></div>`;
+      grid.prepend(card);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ============================
+// CONTACT FORM -> WHATSAPP
+// ============================
+function sendToWhatsApp() {
+  const name = document.getElementById('fname').value.trim();
+  const phone = document.getElementById('fphone').value.trim();
+  const msg = document.getElementById('fmessage').value.trim();
+  if (!name || !phone) { showToast('⚠️ אנא מלאי שם ומספר טלפון'); return; }
+  const text = `שלום רואי! 👋\nשמי: ${name}\nטלפון: ${phone}${msg?'\nהודעה: '+msg:''}`;
+  const waPhone = document.getElementById('ef-phone').value.replace(/\D/g,'').replace(/^0/,'972');
+  window.location.href = 'https://wa.me/'+waPhone+'?text='+encodeURIComponent(text);
+  showToast('✓ ההודעה נשלחה!');
+  document.getElementById('fname').value='';
+  document.getElementById('fphone').value='';
+  document.getElementById('fmessage').value='';
+}
+
+// ============================
+// SAVE & LOAD - localStorage
+// ============================
+const STORAGE_KEY = 'roey_clinic_data';
+
+// כל המפתחות שניתן לשמור
+const EDITABLE_FIELDS = [
+  'clinicName','clinicSub','heroTagline','heroH1','heroH2','heroDesc',
+  'about1','about2','about3','cityDisplay','cityDisplay2',
+  'hoursDisplay','hoursDisplay2','phoneDisplay','phoneDisplay2',
+  'emailDisplay','emailDisplay2',
+  't1emoji','t1title','t1body','t1benefits',
+  't2emoji','t2title','t2body','t2benefits',
+  't3emoji','t3title','t3body','t3benefits',
+  't4emoji','t4title','t4body','t4benefits',
+  'ex1title','ex2title','ex3title','ex4title',
+  'btnWaTop','btnCallTop',
+  'faq-q-0','faq-q-1','faq-q-2','faq-q-3','faq-q-4','faq-q-5',
+  'faq-a-0','faq-a-1','faq-a-2','faq-a-3','faq-a-4','faq-a-5',
+  'footerName'
+];
+
+const EDITABLE_INPUTS = [
+  {input:'ef-name', targets:['clinicName','footerName']},
+  {input:'ef-subtitle', targets:['clinicSub']},
+  {input:'ef-tagline', targets:['heroTagline']},
+  {input:'ef-h1', targets:['heroH1']},
+  {input:'ef-h2', targets:['heroH2']},
+  {input:'ef-herodesc', targets:['heroDesc']},
+  {input:'ef-about1', targets:['about1']},
+  {input:'ef-about2', targets:['about2']},
+  {input:'ef-about3', targets:['about3']},
+  {input:'ef-city', targets:['cityDisplay','cityDisplay2']},
+  {input:'ef-city2', targets:['cityDisplay','cityDisplay2']},
+  {input:'ef-hours', targets:['hoursDisplay','hoursDisplay2']},
+  {input:'ef-hours2', targets:['hoursDisplay','hoursDisplay2']},
+  {input:'ef-phone', targets:['phoneDisplay','phoneDisplay2']},
+  {input:'ef-email', targets:['emailDisplay','emailDisplay2']},
+  {input:'ef-t1-emoji', targets:['t1emoji']},
+  {input:'ef-t1-title', targets:['t1title']},
+  {input:'ef-t1-body', targets:['t1body']},
+  {input:'ef-t1-benefits', targets:['t1benefits']},
+  {input:'ef-t2-emoji', targets:['t2emoji']},
+  {input:'ef-t2-title', targets:['t2title']},
+  {input:'ef-t2-body', targets:['t2body']},
+  {input:'ef-t2-benefits', targets:['t2benefits']},
+  {input:'ef-t3-emoji', targets:['t3emoji']},
+  {input:'ef-t3-title', targets:['t3title']},
+  {input:'ef-t3-body', targets:['t3body']},
+  {input:'ef-t3-benefits', targets:['t3benefits']},
+  {input:'ef-t4-emoji', targets:['t4emoji']},
+  {input:'ef-t4-title', targets:['t4title']},
+  {input:'ef-t4-body', targets:['t4body']},
+  {input:'ef-t4-benefits', targets:['t4benefits']},
+  {input:'ef-ex1-title', targets:['ex1title']},
+  {input:'ef-ex2-title', targets:['ex2title']},
+  {input:'ef-ex3-title', targets:['ex3title']},
+  {input:'ef-ex4-title', targets:['ex4title']},
+  {input:'ef-btnwa', targets:['btnWaTop']},
+  {input:'ef-btncall', targets:['btnCallTop']},
+  {input:'ef-q1', targets:['faq-q-0']},
+  {input:'ef-q2', targets:['faq-q-1']},
+  {input:'ef-q3', targets:['faq-q-2']},
+  {input:'ef-q4', targets:['faq-q-3']},
+  {input:'ef-q5', targets:['faq-q-4']},
+  {input:'ef-q6', targets:['faq-q-5']},
+  {input:'ef-a1', targets:['faq-a-0']},
+  {input:'ef-a2', targets:['faq-a-1']},
+  {input:'ef-a3', targets:['faq-a-2']},
+  {input:'ef-a4', targets:['faq-a-3']},
+  {input:'ef-a5', targets:['faq-a-4']},
+  {input:'ef-a6', targets:['faq-a-5']},
+];
+
+function saveAll() {
+  // שמירה ב-localStorage (מיידית)
+  const data = { texts: {}, images: {}, videos: {} };
+
+  // שמירת טקסטים מהאלמנטים בדף
+  EDITABLE_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) data.texts[id] = el.textContent;
+  });
+
+  // שמירת ערכי שדות הקלט בפאנל
+  EDITABLE_INPUTS.forEach(item => {
+    const el = document.getElementById(item.input);
+    if (el) data.texts['input_' + item.input] = el.value;
+  });
+
+  // שמירת תמונות (base64)
+  ['logoImg','profileImg','businessImg'].forEach(id => {
+    const img = document.getElementById(id);
+    if (img && img.src && img.src.startsWith('data:')) {
+      data.images[id] = img.src;
+    }
+  });
+
+  // שמירת קישורי YouTube
+  ['back','neck','stress','posture'].forEach(key => {
+    const input = document.getElementById('ef-ex' + (['back','neck','stress','posture'].indexOf(key)+1) + '-url');
+    if (input && input.value) data.videos[key] = input.value;
+  });
+
+  // שמירת קישורי וואטסאפ וטלפון
+  const phoneEl = document.getElementById('ef-phone');
+  if (phoneEl) data.texts['phone_raw'] = phoneEl.value;
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    const saved = document.getElementById('ab-saved');
+    saved.classList.add('show');
+    showToast('💾 נשמר! השינויים נשמרו בדפדפן הזה ✅');
+    // הצג הנחיה לשמירה קבועה
+    setTimeout(() => {
+      showToast('💡 לשמירה קבועה: לחץ "ייצא קוד" ועדכן בבלוגר');
+    }, 4000);
+    setTimeout(() => saved.classList.remove('show'), 3000);
+  } catch(e) {
+    showToast('⚠️ שגיאה בשמירה');
+  }
+}
+
+function loadSavedData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+
+    // טעינת טקסטים
+    if (data.texts) {
+      EDITABLE_FIELDS.forEach(id => {
+        if (data.texts[id] !== undefined) {
+          const el = document.getElementById(id);
+          if (el) el.textContent = data.texts[id];
+        }
+      });
+
+      // טעינת ערכי שדות הקלט
+      EDITABLE_INPUTS.forEach(item => {
+        const key = 'input_' + item.input;
+        if (data.texts[key] !== undefined) {
+          const el = document.getElementById(item.input);
+          if (el) el.value = data.texts[key];
+        }
+      });
+
+      // עדכון קישורי טלפון ווואטסאפ
+      if (data.texts['phone_raw']) {
+        const phone = data.texts['phone_raw'];
+        const clean = phone.replace(/\D/g,'');
+        const intl = '972' + clean.replace(/^0/,'');
+        const phoneLink = document.getElementById('phoneLink');
+        if (phoneLink) phoneLink.href = 'tel:' + phone;
+        const btnCallTop = document.getElementById('btnCallTop');
+        if (btnCallTop) btnCallTop.href = 'tel:' + phone;
+        const bigBtnCall = document.getElementById('bigBtnCall');
+        if (bigBtnCall) bigBtnCall.href = 'tel:' + phone;
+        const footerPhone = document.getElementById('footerPhone');
+        if (footerPhone) footerPhone.href = 'tel:' + phone;
+        document.querySelectorAll('[id$="walink"],[id="btnWaTop"],[id="bigBtnWa"]').forEach(e => {
+          if (e.href && e.href.includes('wa.me')) {
+            e.href = e.href.replace(/wa\.me\/\d+/, 'wa.me/' + intl);
+          }
+        });
+      }
+
+      // עדכון מייל
+      if (data.texts['input_ef-email']) {
+        const email = data.texts['input_ef-email'];
+        ['emailLink','footerEmail'].forEach(id => {
+          const e = document.getElementById(id);
+          if (e) e.href = 'mailto:' + email;
+        });
+      }
+    }
+
+    // טעינת תמונות
+    if (data.images) {
+      ['logoImg','profileImg','businessImg'].forEach(id => {
+        if (data.images[id]) {
+          const img = document.getElementById(id);
+          if (img) {
+            img.src = data.images[id];
+            img.style.display = 'block';
+            const hintMap = { logoImg:'logoHint', profileImg:'profilePh', businessImg:'businessPh' };
+            const hint = document.getElementById(hintMap[id]);
+            if (hint) hint.style.display = 'none';
+            if (id === 'logoImg') {
+              const lpt = document.querySelector('.logo-placeholder-text');
+              if (lpt) lpt.style.display = 'none';
+            }
+          }
+        }
+      });
+    }
+
+    // טעינת סרטוני YouTube
+    if (data.videos) {
+      const keyMap = { back:1, neck:2, stress:3, posture:4 };
+      Object.keys(data.videos).forEach(key => {
+        if (data.videos[key]) {
+          loadVideo(key, data.videos[key]);
+          const inputEl = document.getElementById('ef-ex' + keyMap[key] + '-url');
+          if (inputEl) inputEl.value = data.videos[key];
+        }
+      });
+    }
+
+  } catch(e) {
+    console.log('No saved data');
+  }
+}
+
+// טעינה אוטומטית כשהדף נפתח
+window.addEventListener('DOMContentLoaded', function() {
+  loadSavedData();
+  // הצג סרגל עריכה אם יש edit בכתובת
+  if (window.location.href.indexOf('edit') !== -1) {
+    showAdminBar();
+  }
+  // לחיצה סודית 5 פעמים על הכותרת בפוטר מפעילה עריכה
+  var clicks = 0, timer;
+  var footer = document.querySelector('.footer');
+  if (footer) {
+    footer.addEventListener('click', function() {
+      clicks++;
+      clearTimeout(timer);
+      timer = setTimeout(function(){ clicks = 0; }, 2000);
+      if (clicks >= 5) {
+        clicks = 0;
+        showAdminBar();
+        showToast('🔓 מצב עריכה פעיל!');
+      }
+    });
+  }
+});
+
+function showAdminBar() {
+  var bar = document.getElementById('admin-bar');
+  if (bar) {
+    bar.style.display = 'flex';
+    document.querySelector('.page-wrap').style.paddingTop = '54px';
+    document.querySelector('.nav-tabs-wrap').style.top = '54px';
+  }
+}
+
+// ============================
+// EXPORT CODE FOR BLOGGER
+// ============================
+function exportCode() {
+  var updatedHtml = document.documentElement.outerHTML;
+  // Create modal with code to copy
+  var modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  modal.innerHTML = '<div style="background:white;border-radius:16px;padding:28px;max-width:600px;width:100%;max-height:80vh;display:flex;flex-direction:column;gap:16px;">' +
+    '<h3 style="color:#1a3d2b;font-size:18px;margin:0;">📋 קוד מעודכן לבלוגר</h3>' +
+    '<p style="color:#6b8f71;font-size:13px;margin:0;">1. לחץ "העתק הכל" 2. עבור לבלוגר → עיצוב → ערוך HTML 3. מחק הכל והדבק</p>' +
+    '<textarea id="export-code-area" style="flex:1;min-height:300px;font-size:11px;border:1px solid #d5e8dc;border-radius:8px;padding:10px;direction:ltr;resize:none;font-family:monospace;" readonly>' + updatedHtml.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</textarea>' +
+    '<div style="display:flex;gap:10px;">' +
+    '<button onclick="var t=document.getElementById('export-code-area');t.select();document.execCommand('copy');this.textContent='✅ הועתק!'" style="flex:1;padding:12px;background:#2d6a4f;color:white;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:Heebo,sans-serif;">📋 העתק הכל</button>' +
+    '<button onclick="this.closest('div[style*=fixed]').remove()" style="padding:12px 20px;background:#f0f0f0;border:none;border-radius:10px;font-size:14px;cursor:pointer;font-family:Heebo,sans-serif;">סגור</button>' +
+    '</div></div>';
+  document.body.appendChild(modal);
+}
+
+// ============================
+// TOAST
+// ============================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+</script>
+</body>
+</html>
